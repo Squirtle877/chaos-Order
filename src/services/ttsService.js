@@ -55,13 +55,36 @@ export function spokenName(name) {
     return after.trim() || raw.replace(/\|/g, '').trim() || 'Someone';
 }
 
+// Chat slang and acronyms rewritten so the voice reads them naturally. Whole words only, any case.
+const SPEECH_REPLACEMENTS = {
+    jst: 'just', u: 'you', y: 'why', ur: 'your', rn: 'right now', pls: 'please', plz: 'please',
+    thx: 'thanks', ty: 'thank you', bc: 'because', coz: 'because', cuz: 'because', wht: 'what', wat: 'what',
+    abt: 'about', smth: 'something', smthn: 'something', nthn: 'nothing', gng: 'going', gn: 'good night',
+    gm: 'good morning', wyd: 'what are you doing', wya: 'where are you at', hbu: 'how about you',
+    hru: 'how are you', im: "I'm", ive: "I've", dont: "don't", cant: "can't", wont: "won't",
+    isnt: "isn't", didnt: "didn't", gonna: 'going to', wanna: 'want to', gotta: 'got to',
+    kinda: 'kind of', sorta: 'sort of', dunno: "don't know", lemme: 'let me', gimme: 'give me',
+    omg: 'oh my god', tbh: 'to be honest', idk: "I don't know", btw: 'by the way', gg: 'good game',
+    cqb: 'C Q B', l85: 'L eighty five', brm5: 'B R M five', tfe: 'T F E', dm: 'D M', vc: 'V C',
+    dms: 'D Ms', vcs: 'V Cs',
+};
+const SPEECH_REGEX = new RegExp(
+    `(?<![\\w'\u2019])(${Object.keys(SPEECH_REPLACEMENTS).sort((x, y) => y.length - x.length).join('|')})(?![\\w'\u2019])`,
+    'gi',
+);
+
+export function expandSpeech(text) {
+    return String(text ?? '').replace(SPEECH_REGEX, (m) => SPEECH_REPLACEMENTS[m.toLowerCase()]);
+}
+
 export function cleanForSpeech(text) {
     return String(text ?? '')
         .replace(/https?:\/\/\S+/gi, 'link')
         .replace(/<a?:(\w+):\d+>/g, '$1')
         .replace(/[*_~`>|]+/g, ' ')
         .replace(/\s+/g, ' ')
-        .trim();
+        .trim()
+        .replace(/^.*$/s, expandSpeech);
 }
 
 async function fetchEdgeAudio(text, wps) {
